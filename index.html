@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>목표 달성 앱</title>
+    <!-- 딱딱하지 않은 친숙한 글꼴 (고운돋움) -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f7f4ff; /* 아주 연한 보라색 배경 */
+            /* 메인 색상 RGB 변수 */
+            --primary-color-rgb: 178, 141, 255;
+            --primary-color: rgb(var(--primary-color-rgb)); 
+            --secondary-color: rgba(var(--primary-color-rgb), 0.2); 
+            --chart-bg: rgba(var(--primary-color-rgb), 0.1); 
+            
+            --text-dark: #5a4b85; 
+            --text-light: #8d7ea6; 
+            --white: #ffffff;
+            --radius: 20px;
+        }
+
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            background-color: var(--white);
+            width: 100%;
+            max-width: 480px;
+            border-radius: var(--radius);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 상단 바 (탭 & 색상 선택기) */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .tabs-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex: 1;
+            margin-right: 15px;
+        }
+
+        .tab {
+            padding: 8px 12px;
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+            color: var(--text-light);
+        }
+
+        .tab.active {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: bold;
+        }
+
+        .tab-title {
+            max-width: 80px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 5px;
+        }
+
+        .tab-delete {
+            font-size: 0.8rem;
+            margin-left: 5px;
+            opacity: 0.7;
+            padding: 2px 5px;
+            border-radius: 50%;
+        }
+        
+        .tab-delete:hover {
+            opacity: 1;
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .add-tab-btn {
+            padding: 8px 12px;
+            background-color: var(--secondary-color);
+            color: var(--primary-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+            transition: background-color 0.2s;
+        }
+        
+        .add-tab-btn:hover {
+            background-color: rgba(var(--primary-color-rgb), 0.3);
+        }
+
+        .color-picker-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .color-label {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            margin-bottom: 3px;
+        }
+
+        .custom-color-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border: 2px solid white;
+            transition: transform 0.2s;
+        }
+        
+        .color-picker-container:hover .custom-color-btn {
+            transform: scale(1.1);
+        }
+
+        /* 헤더 영역 */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .goal-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 10px;
+            transition: background-color 0.2s ease;
+            display: inline-block;
+        }
+
+        .goal-title:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .goal-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        /* 차트 영역 */
+        .chart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .chart-svg {
+            width: 200px;
+            height: 200px;
+            transform: rotate(-90deg);
+        }
+
+        .chart-bg {
+            fill: none;
+            stroke: var(--chart-bg);
+            stroke-width: 16;
+        }
+
+        .chart-progress {
+            fill: none;
+            stroke: var(--primary-color);
+            stroke-width: 16;
+            stroke-linecap: round;
+            stroke-dasharray: 439.8;
+            stroke-dashoffset: 439.8;
+            transition: stroke-dashoffset 0.8s ease-out;
+        }
+
+        .chart-text {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .percentage {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            margin-bottom: 0;
+            line-height: 1;
+        }
+
+        .percentage-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        /* 입력 폼 영역 */
+        .input-section {
+            background-color: var(--bg-color);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .input-group {
+            flex: 1;
+            display: flex;
+        }
+
+        input[type="date"], input[type="text"], input[type="number"], select {
+            font-family: 'Gowun Dodum', sans-serif;
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--secondary-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            box-sizing: border-box;
+            outline: none;
+            background-color: var(--white);
+        }
+
+        .input-with-unit input {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            border-right: none;
+            flex: 2;
+        }
+        
+        .input-with-unit select, .input-with-unit .static-unit {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            flex: 1;
+            background-color: var(--bg-color);
+            border: 1px solid var(--secondary-color);
+        }
+
+        .static-unit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            border-radius: 0 8px 8px 0;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            width: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        /* 기록 리스트 영역 */
+        .record-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px dashed var(--secondary-color);
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .record-date {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .record-content {
+            font-size: 1rem;
+            color: var(--text-dark);
+        }
+
+        .record-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-value {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            background-color: var(--bg-color);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            padding: 4px;
+            transition: color 0.2s;
+        }
+        
+        .action-btn.edit:hover { color: var(--primary-color); }
+        .action-btn.delete:hover { color: #ff6b6b; }
+
+        /* 내부 모달 공통 스타일 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--white);
+            width: 90%;
+            max-width: 360px;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            animation: modalPop 0.3s ease-out;
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-title {
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--primary-color);
+            font-size: 1.3rem;
+        }
+
+        .modal-text {
+            text-align: center;
+            margin-bottom: 25px;
+            color: var(--text-dark);
+            line-height: 1.5;
+            word-break: keep-all;
+        }
+
+        .type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--secondary-color);
+            background: none;
+            border-radius: 8px;
+            font-family: 'Gowun Dodum', sans-serif;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .type-btn.selected {
+            border-color: var(--primary-color);
+            background-color: var(--secondary-color);
+            color: var(--text-dark);
+            font-weight: bold;
+        }
+
+        .modal-input-group {
+            margin-bottom: 15px;
+        }
+
+        .modal-input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        
+        .btn-cancel {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+        }
+        .btn-cancel:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* RGB 컬러 피커 특화 스타일 */
+        .rgb-slider-group {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rgb-slider-group span {
+            width: 20px;
+            font-weight: bold;
+            color: var(--text-dark);
+        }
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--primary-color);
+        }
+        .color-preview-box {
+            width: 100%;
+            height: 60px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 2px solid var(--secondary-color);
+            transition: background-color 0.1s;
+        }
+
+        /* 스크롤바 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--secondary-color); border-radius: 10px; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- 상단 바 -->
+        <div class="top-bar">
+            <div class="tabs-container" id="tabsContainer"></div>
+            <button class="add-tab-btn" onclick="addNewGoalTab()" title="새 목표 추가">+</button>
+            
+            <div class="color-picker-container" onclick="openColorModal()">
+                <label class="color-label">맞춤색상</label>
+                <div class="custom-color-btn" id="currentColorBtn"></div>
+            </div>
+        </div>
+
+        <!-- 메인 컨텐츠 영역 -->
+        <div id="mainContent">
+            <!-- 헤더 / 목표 제목 -->
+            <div class="header">
+                <div class="goal-title" id="goalTitleDisplay" onclick="openGoalModal()">🎯 목표를 설정해주세요</div>
+                <div class="goal-subtitle" id="goalSubtitleDisplay">상단 + 버튼을 눌러 새 목표를 만들어보세요!</div>
+            </div>
+
+            <!-- 중앙 차트 -->
+            <div class="chart-container">
+                <svg class="chart-svg" viewBox="0 0 160 160">
+                    <circle class="chart-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="chart-progress" id="chartProgress" cx="80" cy="80" r="70"></circle>
+                </svg>
+                <div class="chart-text">
+                    <div class="percentage" id="percentageDisplay">0%</div>
+                    <div class="percentage-label">달성률</div>
+                </div>
+            </div>
+
+            <!-- 하단 입력 폼 -->
+            <div class="input-section" id="inputSection">
+                <div class="input-row">
+                    <input type="date" id="recordDate" required>
+                </div>
+                <div class="input-row">
+                    <!-- 예시 문구 삭제 -->
+                    <input type="text" id="recordContent" placeholder="시행 내용" required>
+                </div>
+                <div class="input-row input-with-unit">
+                    <input type="number" id="recordValue" placeholder="값 입력" required min="0" step="0.1">
+                    
+                    <!-- 시간 목표일 때 -->
+                    <select id="recordUnitTime" class="hidden">
+                        <option value="hour">시간</option>
+                        <option value="minute">분</option>
+                    </select>
+                    <!-- 횟수 목표일 때 -->
+                    <div id="recordUnitCount" class="static-unit hidden">회</div>
+                </div>
+                <button class="btn" id="addRecordBtn" onclick="addRecord()">기록 추가하기</button>
+                <button class="btn hidden" id="updateRecordBtn">수정 완료</button>
+            </div>
+
+            <!-- 기록 리스트 -->
+            <div class="record-list" id="recordList"></div>
+        </div>
+    </div>
+
+    <!-- ===================== 모달 창 모음 ===================== -->
+
+    <!-- 1. 커스텀 알림창 (Alert) -->
+    <div class="modal-overlay" id="alertModal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="alertTitle">알림</h3>
+            <p class="modal-text" id="alertMessage">메시지</p>
+            <div class="modal-actions" style="justify-content: center;">
+                <button class="btn" style="width: 50%;" onclick="closeAlert()">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 커스텀 확인창 (Confirm) -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="confirmTitle">확인</h3>
+            <p class="modal-text" id="confirmMessage" style="font-weight: bold;">메시지</p>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeConfirm(false)">취소</button>
+                <button class="btn" onclick="closeConfirm(true)">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 목표 설정/수정 모달 -->
+    <div class="modal-overlay" id="goalModal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="goalModalTitle">새 목표 설정</h3>
+            
+            <div class="modal-input-group">
+                <label>목표 제목</label>
+                <input type="text" id="modalGoalTitle" placeholder="예) 매일 운동하기">
+            </div>
+
+            <div class="modal-input-group">
+                <label>목표 기준 선택</label>
+                <div class="type-selector">
+                    <button class="type-btn selected" id="typeTimeBtn" onclick="selectType('time')">시간</button>
+                    <button class="type-btn" id="typeCountBtn" onclick="selectType('count')">횟수</button>
+                </div>
+            </div>
+
+            <div class="modal-input-group">
+                <label id="modalTargetLabel">목표 시간 설정</label>
+                <div class="input-group input-with-unit">
+                    <input type="number" id="modalGoalTarget" placeholder="숫자 입력" min="0.1" step="0.1">
+                    
+                    <!-- 시간용 드롭다운 -->
+                    <select id="modalTargetUnitTime">
+                        <option value="hour">시간(h)</option>
+                        <option value="minute">분(m)</option>
+                    </select>
+
+                    <!-- 예시 문구 삭제 -->
+                    <input type="text" id="modalTargetUnitCount" class="hidden" placeholder="단위" value="회">
+                </div>
+                <small id="targetHelpText" style="color: var(--text-light); font-size: 0.8rem; display: none; margin-top: 5px;">
+                    * '분'을 선택하시면 자동으로 '시간'으로 환산되어 기록됩니다.
+                </small>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeGoalModal()">취소</button>
+                <button class="btn" onclick="saveGoal()">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 맞춤 색상(RGB) 모달 -->
+    <div class="modal-overlay" id="colorModal">
+        <div class="modal-content">
+            <h3 class="modal-title">나만의 테마 색상 (RGB)</h3>
+            
+            <div class="rgb-slider-group">
+                <span style="color:#ff6b6b;">R</span>
+                <input type="range" id="rgbR" min="0" max="255" value="178" oninput="previewRGB()">
+                <input type="number" id="numR" min="0" max="255" value="178" style="width:60px;" oninput="syncRGB('R')">
+            </div>
+            <div class="rgb-slider-group">
+                <span style="color:#4ecdc4;">G</span>
+                <input type="range" id="rgbG" min="0" max="255" value="141" oninput="previewRGB()">
+                <input type="number" id="numG" min="0" max="255" value="141" style="width:60px;" oninput="syncRGB('G')">
+            </div>
+            <div class="rgb-slider-group">
+                <span style="color:#45b7d1;">B</span>
+                <input type="range" id="rgbB" min="0" max="255" value="255" oninput="previewRGB()">
+                <input type="number" id="numB" min="0" max="255" value="255" style="width:60px;" oninput="syncRGB('B')">
+            </div>
+
+            <div class="color-preview-box" id="colorPreviewBox" style="background-color: rgb(178, 141, 255);"></div>
+
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeColorModal()">취소</button>
+                <button class="btn" onclick="applyThemeColor()">적용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 데이터 및 상태
+        let goals = [];
+        let currentGoalIndex = -1;
+        let editingRecordIndex = -1;
+
+        // --- 로컬 스토리지 관련 함수 추가 ---
+        function saveData() {
+            localStorage.setItem('goalAppData', JSON.stringify(goals));
+            localStorage.setItem('goalAppCurrentIndex', currentGoalIndex.toString());
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('goalAppData');
+            const savedIndex = localStorage.getItem('goalAppCurrentIndex');
+            
+            if (savedData) {
+                goals = JSON.parse(savedData);
+                currentGoalIndex = savedIndex ? parseInt(savedIndex, 10) : (goals.length > 0 ? 0 : -1);
+                return true;
+            }
+            return false;
+        }
+        // ------------------------------------
+
+        // DOM 요소
+        const tabsContainer = document.getElementById('tabsContainer');
+        const goalTitleDisplay = document.getElementById('goalTitleDisplay');
+        const goalSubtitleDisplay = document.getElementById('goalSubtitleDisplay');
+        const chartProgress = document.getElementById('chartProgress');
+        const percentageDisplay = document.getElementById('percentageDisplay');
+        
+        const recordDateInput = document.getElementById('recordDate');
+        const recordContentInput = document.getElementById('recordContent');
+        const recordValueInput = document.getElementById('recordValue');
+        const recordUnitTime = document.getElementById('recordUnitTime');
+        const recordUnitCount = document.getElementById('recordUnitCount');
+        const addRecordBtn = document.getElementById('addRecordBtn');
+        const updateRecordBtn = document.getElementById('updateRecordBtn');
+        const recordList = document.getElementById('recordList');
+
+        // 초기 날짜
+        recordDateInput.valueAsDate = new Date();
+
+        // ===================== 커스텀 모달 (Alert / Confirm) 로직 =====================
+        let confirmCallback = null;
+
+        function showAlert(msg, title = '알림') {
+            document.getElementById('alertTitle').innerText = title;
+            document.getElementById('alertMessage').innerText = msg;
+            document.getElementById('alertModal').classList.add('active');
+        }
+
+        function closeAlert() {
+            document.getElementById('alertModal').classList.remove('active');
+        }
+
+        function showConfirm(msg, title, callback) {
+            document.getElementById('confirmTitle').innerText = title || '확인';
+            document.getElementById('confirmMessage').innerText = msg;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeConfirm(result) {
+            document.getElementById('confirmModal').classList.remove('active');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+
+        // ===================== 색상 테마 업데이트 로직 (목표별) =====================
+        function updateThemeForCurrentGoal() {
+            let colorStr = '178, 141, 255'; // 기본값
+            if (currentGoalIndex !== -1 && goals[currentGoalIndex]) {
+                colorStr = goals[currentGoalIndex].color || '178, 141, 255';
+            }
+            document.documentElement.style.setProperty('--primary-color-rgb', colorStr);
+            document.getElementById('currentColorBtn').style.backgroundColor = `rgb(${colorStr})`;
+        }
+
+        // ===================== RGB 맞춤 색상 로직 =====================
+        function openColorModal() {
+            if (currentGoalIndex === -1) {
+                showAlert("먼저 상단의 '+' 버튼을 눌러 새 목표를 만들어주세요!");
+                return;
+            }
+            
+            // 현재 선택된 목표의 색상을 슬라이더에 세팅
+            const colorStr = goals[currentGoalIndex].color || '178, 141, 255';
+            const [r, g, b] = colorStr.split(',').map(s => s.trim());
+            
+            document.getElementById('rgbR').value = r;
+            document.getElementById('numR').value = r;
+            document.getElementById('rgbG').value = g;
+            document.getElementById('numG').value = g;
+            document.getElementById('rgbB').value = b;
+            document.getElementById('numB').value = b;
+            
+            previewRGB();
+            document.getElementById('colorModal').classList.add('active');
+        }
+
+        function closeColorModal() {
+            document.getElementById('colorModal').classList.remove('active');
+        }
+
+        function syncRGB(color) {
+            document.getElementById(`rgb${color}`).value = document.getElementById(`num${color}`).value;
+            previewRGB();
+        }
+
+        function previewRGB() {
+            const r = document.getElementById('rgbR').value;
+            const g = document.getElementById('rgbG').value;
+            const b = document.getElementById('rgbB').value;
+            
+            document.getElementById('numR').value = r;
+            document.getElementById('numG').value = g;
+            document.getElementById('numB').value = b;
+            
+            document.getElementById('colorPreviewBox').style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function applyThemeColor() {
+            if (currentGoalIndex === -1) return;
+
+            const r = document.getElementById('rgbR').value;
+            const g = document.getElementById('rgbG').value;
+            const b = document.getElementById('rgbB').value;
+            const rgbString = `${r}, ${g}, ${b}`;
+            
+            // 현재 목표에 색상 저장 후 테마 업데이트
+            goals[currentGoalIndex].color = rgbString;
+            updateThemeForCurrentGoal();
+            saveData();
+            closeColorModal();
+        }
+
+        // ===================== 탭 & 목표 관리 =====================
+        function addNewGoalTab() {
+            const newGoal = {
+                id: Date.now(),
+                title: '새 목표',
+                type: 'time',
+                target: 0,
+                customUnit: '회', 
+                color: '178, 141, 255', // 새 목표의 기본 색상
+                records: []
+            };
+            goals.push(newGoal);
+            currentGoalIndex = goals.length - 1;
+            
+            updateThemeForCurrentGoal();
+            renderTabs();
+            updateUI();
+            saveData();
+            openGoalModal(true); 
+        }
+
+        function selectTab(index) {
+            currentGoalIndex = index;
+            cancelEditRecord();
+            
+            updateThemeForCurrentGoal();
+            renderTabs();
+            updateUI();
+            saveData();
+        }
+
+        function deleteGoalTab(index, event) {
+            event.stopPropagation(); 
+            const targetGoal = goals[index];
+
+            showConfirm(`[ ${targetGoal.title} ] 목표를 삭제하시겠습니까?`, '목표 삭제', (confirmed) => {
+                if (confirmed) {
+                    goals.splice(index, 1);
+                    
+                    if (currentGoalIndex >= goals.length) {
+                        currentGoalIndex = Math.max(0, goals.length - 1);
+                    }
+                    if (goals.length === 0) {
+                        currentGoalIndex = -1;
+                    }
+                    
+                    renderTabs();
+                    updateThemeForCurrentGoal();
+                    updateUI();
+                    saveData();
+                    
+                    showAlert(`[ ${targetGoal.title} ] 목표가 삭제되었습니다.`, '삭제 완료');
+                }
+            });
+        }
+
+        function renderTabs() {
+            tabsContainer.innerHTML = '';
+            goals.forEach((goal, index) => {
+                const tab = document.createElement('div');
+                tab.className = `tab ${index === currentGoalIndex ? 'active' : ''}`;
+                tab.onclick = () => selectTab(index);
+                tab.innerHTML = `
+                    <span class="tab-title" title="${goal.title}">${goal.title}</span>
+                    <span class="tab-delete" onclick="deleteGoalTab(${index}, event)">✕</span>
+                `;
+                tabsContainer.appendChild(tab);
+            });
+        }
+
+        // ===================== 목표 설정 모달 =====================
+        const goalModal = document.getElementById('goalModal');
+        const modalTargetUnitTime = document.getElementById('modalTargetUnitTime');
+        const modalTargetUnitCount = document.getElementById('modalTargetUnitCount');
+
+        function openGoalModal(isNew = false) {
+            if (currentGoalIndex === -1 && !isNew) {
+                showAlert("먼저 상단의 '+' 버튼을 눌러 새 목표를 만들어주세요!");
+                return;
+            }
+
+            const goal = goals[currentGoalIndex];
+            document.getElementById('goalModalTitle').innerText = isNew ? '새 목표 설정' : '목표 수정하기';
+            
+            document.getElementById('modalGoalTitle').value = goal.title;
+            document.getElementById('modalGoalTarget').value = goal.target || '';
+            document.getElementById('modalTargetUnitCount').value = goal.customUnit || '회';
+            
+            selectType(goal.type); 
+            goalModal.classList.add('active');
+        }
+
+        function closeGoalModal() {
+            goalModal.classList.remove('active');
+        }
+
+        function selectType(type) {
+            document.getElementById('typeTimeBtn').classList.remove('selected');
+            document.getElementById('typeCountBtn').classList.remove('selected');
+            
+            const helpText = document.getElementById('targetHelpText');
+
+            if (type === 'time') {
+                document.getElementById('typeTimeBtn').classList.add('selected');
+                document.getElementById('modalTargetLabel').innerText = '목표 시간 설정';
+                modalTargetUnitTime.classList.remove('hidden');
+                modalTargetUnitCount.classList.add('hidden');
+                helpText.style.display = 'block';
+                modalTargetUnitTime.value = 'hour';
+            } else {
+                document.getElementById('typeCountBtn').classList.add('selected');
+                document.getElementById('modalTargetLabel').innerText = '목표 횟수 및 단위 설정';
+                modalTargetUnitTime.classList.add('hidden');
+                modalTargetUnitCount.classList.remove('hidden');
+                helpText.style.display = 'none';
+            }
+        }
+
+        function saveGoal() {
+            const title = document.getElementById('modalGoalTitle').value.trim();
+            let target = Number(document.getElementById('modalGoalTarget').value);
+            
+            const isTime = document.getElementById('typeTimeBtn').classList.contains('selected');
+            const type = isTime ? 'time' : 'count';
+            
+            const customUnit = document.getElementById('modalTargetUnitCount').value.trim() || '회';
+
+            if (!title) {
+                showAlert('목표 제목을 입력해주세요!');
+                return;
+            }
+            if (target <= 0) {
+                showAlert('목표 수치를 올바르게 입력해주세요!');
+                return;
+            }
+
+            if (isTime && modalTargetUnitTime.value === 'minute') {
+                target = target / 60; 
+            }
+
+            goals[currentGoalIndex].title = title;
+            goals[currentGoalIndex].type = type;
+            goals[currentGoalIndex].target = target;
+            goals[currentGoalIndex].customUnit = customUnit;
+
+            renderTabs();
+            updateUI();
+            saveData();
+            closeGoalModal();
+        }
+
+        // ===================== 기록 추가 / 수정 / 삭제 =====================
+        function getConvertedValue() {
+            let value = Number(recordValueInput.value);
+            const currentGoal = goals[currentGoalIndex];
+            
+            if (currentGoal.type === 'time' && recordUnitTime.value === 'minute') {
+                value = value / 60;
+            }
+            return value;
+        }
+
+        function addRecord() {
+            if (currentGoalIndex === -1 || goals[currentGoalIndex].target === 0) {
+                showAlert('먼저 목표를 정확히 설정해주세요!');
+                return;
+            }
+            const date = recordDateInput.value;
+            const content = recordContentInput.value.trim();
+            const value = getConvertedValue();
+
+            if (!date || !content || value <= 0) {
+                showAlert('날짜, 내용, 수치를 모두 올바르게 입력해주세요!');
+                return;
+            }
+
+            goals[currentGoalIndex].records.push({
+                id: Date.now(),
+                date,
+                content,
+                value
+            });
+            
+            resetInputForm();
+            updateUI();
+            saveData();
+        }
+
+        function deleteRecord(recordId) {
+            showConfirm('이 기록을 삭제하시겠습니까?', '기록 삭제', (confirmed) => {
+                if (confirmed) {
+                    const currentGoal = goals[currentGoalIndex];
+                    currentGoal.records = currentGoal.records.filter(r => r.id !== recordId);
+                    updateUI();
+                    saveData();
+                }
+            });
+        }
+
+        function editRecord(recordId) {
+            const currentGoal = goals[currentGoalIndex];
+            const index = currentGoal.records.findIndex(r => r.id === recordId);
+            if (index === -1) return;
+
+            const record = currentGoal.records[index];
+            editingRecordIndex = index;
+
+            recordDateInput.value = record.date;
+            recordContentInput.value = record.content;
+            recordValueInput.value = record.value;
+            
+            if (currentGoal.type === 'time') {
+                recordUnitTime.value = 'hour'; 
+            }
+            
+            addRecordBtn.classList.add('hidden');
+            updateRecordBtn.classList.remove('hidden');
+            updateRecordBtn.onclick = updateRecord;
+
+            document.getElementById('inputSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function updateRecord() {
+            const date = recordDateInput.value;
+            const content = recordContentInput.value.trim();
+            const value = getConvertedValue();
+
+            if (!date || !content || value <= 0) {
+                showAlert('수정할 내용을 올바르게 입력해주세요!');
+                return;
+            }
+            
+            goals[currentGoalIndex].records[editingRecordIndex].date = date;
+            goals[currentGoalIndex].records[editingRecordIndex].content = content;
+            goals[currentGoalIndex].records[editingRecordIndex].value = value;
+
+            resetInputForm();
+            updateUI();
+            saveData();
+        }
+
+        function cancelEditRecord() {
+            editingRecordIndex = -1;
+            resetInputForm();
+        }
+
+        function resetInputForm() {
+            recordContentInput.value = '';
+            recordValueInput.value = '';
+            addRecordBtn.classList.remove('hidden');
+            updateRecordBtn.classList.add('hidden');
+            recordDateInput.valueAsDate = new Date(); 
+        }
+
+        // ===================== UI 렌더링 =====================
+        function updateUI() {
+            if (currentGoalIndex === -1 || !goals[currentGoalIndex]) {
+                goalTitleDisplay.innerText = "🎯 목표를 추가해주세요";
+                goalSubtitleDisplay.innerText = "상단 + 버튼을 눌러 시작하세요!";
+                percentageDisplay.innerText = "0%";
+                chartProgress.style.strokeDashoffset = 439.8;
+                recordList.innerHTML = '';
+                recordUnitTime.classList.add('hidden');
+                recordUnitCount.classList.add('hidden');
+                return;
+            }
+
+            const currentGoal = goals[currentGoalIndex];
+
+            // 1. 헤더 (목표명 및 총 목표치 표시)
+            goalTitleDisplay.innerText = currentGoal.title;
+            const mainUnitStr = currentGoal.type === 'time' ? '시간' : (currentGoal.customUnit || '회');
+            const displayTarget = parseFloat(currentGoal.target.toFixed(2));
+            goalSubtitleDisplay.innerText = `총 목표: ${displayTarget} ${mainUnitStr}`;
+            
+            // 2. 입력창 단위 업데이트
+            if (currentGoal.type === 'time') {
+                recordUnitTime.classList.remove('hidden');
+                recordUnitCount.classList.add('hidden');
+                recordValueInput.placeholder = '시간 입력';
+            } else {
+                recordUnitTime.classList.add('hidden');
+                recordUnitCount.classList.remove('hidden');
+                recordUnitCount.innerText = currentGoal.customUnit || '회';
+                recordValueInput.placeholder = '횟수 입력';
+            }
+
+            // 3. 차트 진행률
+            let currentTotal = currentGoal.records.reduce((sum, record) => sum + record.value, 0);
+            let percent = currentGoal.target > 0 ? (currentTotal / currentGoal.target) * 100 : 0;
+            const chartPercent = Math.min(percent, 100);
+            
+            percentageDisplay.innerText = `${percent.toFixed(1)}%`;
+            const circumference = 439.8;
+            const offset = circumference - (chartPercent / 100) * circumference;
+            chartProgress.style.strokeDashoffset = Math.max(0, offset); 
+
+            // 4. 기록 리스트
+            recordList.innerHTML = '';
+            [...currentGoal.records].reverse().forEach(record => {
+                const unitStr = currentGoal.type === 'time' ? '시간' : (currentGoal.customUnit || '회');
+                const displayValue = parseFloat(record.value.toFixed(2));
+                
+                const item = document.createElement('div');
+                item.className = 'record-item';
+                item.innerHTML = `
+                    <div class="record-info">
+                        <span class="record-date">${record.date}</span>
+                        <span class="record-content">${record.content}</span>
+                    </div>
+                    <div class="record-actions">
+                        <div class="record-value">+${displayValue} ${unitStr}</div>
+                        <button class="action-btn edit" onclick="editRecord(${record.id})" title="수정">✎</button>
+                        <button class="action-btn delete" onclick="deleteRecord(${record.id})" title="삭제">✕</button>
+                    </div>
+                `;
+                recordList.appendChild(item);
+            });
+        }
+
+        // 앱 시작 시 로컬 스토리지 데이터 로드 또는 빈 탭 추가
+        if (loadData() && goals.length > 0) {
+            updateThemeForCurrentGoal();
+            renderTabs();
+            updateUI();
+        } else {
+            addNewGoalTab();
+        }
+    </script>
+</body>
+</html>
